@@ -1962,8 +1962,8 @@ UTME<-function(
   }
 
   rv_mean = rep(0,n)
+	
   #-----------------------------------------------------------------------------
-
   # Priors
   #-----------------------------------------------------------------------------
 
@@ -2622,18 +2622,40 @@ UTME<-function(
 
 	if(response_type == "NB"){
 	  rv = rv + log(r)
+	  # Version anterior
+      # shape <- a0 + sum(L)
+	  # if(FIXED_r){
+		# rate <- c0 + sum(log1p(y_tr/r))  
+	  # }
+	  # else{
+		# rate <- h + sum(log1p(y_tr/r))  
+	  # }
+	  # r <- rgamma(1, shape = shape, rate = rate)
+	  # L <- sapply(yStar, CRT_function, r = r)
+	  # if(!FIXED_r){
+		# h <- rgamma(1,shape = a0 + b0,rate = g0 + r)  
+	  # }
+
+	  # Version actualizada al 16 de diciembre del 2026
+	  psi = rv
       shape <- a0 + sum(L)
 	  if(FIXED_r){
-		rate <- c0 + sum(log1p(y_tr/r))  
+		rate <- c0 + sum(log1p(exp(psi)))  
 	  }
 	  else{
-		rate <- h + sum(log1p(y_tr/r))  
+		rate <- h + sum(log1p(exp(psi)))  
 	  }
-	  r <- rgamma(1, shape = shape, rate = rate)
+	  r_new <- rgamma(1, shape = shape, rate = rate)
+      d = log(r_new/r)
+	  if (log(runif(1)) < dnorm(beta0 + d, 0, sqrt(priorvarbeta0), log = TRUE) - dnorm(beta0, 0, sqrt(priorvarbeta0), log = TRUE)) { 
+		  r = r_new; beta0 = beta0 + d; rv = rv + d 
+	  } 
+		
 	  L <- sapply(yStar, CRT_function, r = r)
 	  if(!FIXED_r){
 		h <- rgamma(1,shape = a0 + b0,rate = g0 + r)  
 	  }
+		
 	  y_r = yStar+r
       yr = (yStar - r) / 2
       Syr = sum(yStar-r)
