@@ -2637,21 +2637,20 @@ UTME<-function(
 	  # }
 
 	  # Version actualizada al 16 de diciembre del 2026
-	  psi = rv
-	  L <- sapply(yStar, CRT_function, r = r)
 	  rv = rv + log(r)
+	  L <- sapply(yStar, CRT_function, r = r)
       shape <- a0 + sum(L)
 	  if(FIXED_r){
-		rate <- c0 + sum(log1p(exp(psi)))  
+		rate <- c0 + sum(log1p(y_tr/r)) 
 	  }
 	  else{
-		rate <- h + sum(log1p(exp(psi)))  
+		rate <- h + sum(log1p(y_tr/r)) 
 	  }
 	  r_new <- rgamma(1, shape = shape, rate = rate)
       d = log(r_new/r)
 	  if(intercept[[1]]){
 		  if (log(runif(1)) < dnorm(beta0 + d, 0, sqrt(priorvarbeta0), log = TRUE) - dnorm(beta0, 0, sqrt(priorvarbeta0), log = TRUE)) { 
-			  r = r_new; beta0 = beta0 + d 
+			  r = r_new; beta0 = beta0 + d; rv = rv + d 
 		  } 
 	  }
 	
