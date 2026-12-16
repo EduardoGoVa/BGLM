@@ -2621,8 +2621,8 @@ UTME<-function(
     loglik<-fllp_fun()
 
 	if(response_type == "NB"){
-	  rv = rv + log(r)
 	  # Version anterior
+	  # rv = rv + log(r)
       # shape <- a0 + sum(L)
 	  # if(FIXED_r){
 		# rate <- c0 + sum(log1p(y_tr/r))  
@@ -2638,6 +2638,7 @@ UTME<-function(
 
 	  # Version actualizada al 16 de diciembre del 2026
 	  psi = rv
+	  rv = rv + log(r)
       shape <- a0 + sum(L)
 	  if(FIXED_r){
 		rate <- c0 + sum(log1p(exp(psi)))  
