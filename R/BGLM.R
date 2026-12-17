@@ -2637,14 +2637,15 @@ UTME<-function(
 	  # }
 
 	  # Version actualizada al 16 de diciembre del 2026
+	  psi = rv
 	  rv = rv + log(r)
 	  L <- sapply(yStar, CRT_function, r = r)
       shape <- a0 + sum(L)
 	  if(FIXED_r){
-		rate <- c0 + sum(log1p(y_tr/r)) 
+		rate <- c0 + sum(log1p(exp(psi))) 
 	  }
 	  else{
-		rate <- h + sum(log1p(y_tr/r)) 
+		rate <- h + sum(log1p(exp(psi))) 
 	  }
 
 	  if(intercept[[1]]){	
