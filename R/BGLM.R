@@ -2642,10 +2642,10 @@ UTME<-function(
 	  L <- sapply(yStar, CRT_function, r = r)
       shape <- a0 + sum(L)
 	  if(FIXED_r){
-		rate <- c0 + sum(log1p(exp(psi))) 
+		rate <- c0 + sum(log1p(y_tr/r)) 
 	  }
 	  else{
-		rate <- h + sum(log1p(exp(psi))) 
+		rate <- h + sum(log1p(y_tr/r)) 
 	  }
 
 	  if(intercept[[1]]){	
