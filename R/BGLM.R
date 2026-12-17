@@ -2636,7 +2636,7 @@ UTME<-function(
 		# h <- rgamma(1,shape = a0 + b0,rate = g0 + r)  
 	  # }
 
-	  # Version actualizada al 16 de diciembre del 2026
+	  # Version actualizada al 17 de diciembre del 2026
 	  rv = rv + log(r)
 	  L <- sapply(yStar, CRT_function, r = r)
       shape <- a0 + sum(L)
