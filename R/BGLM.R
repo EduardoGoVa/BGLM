@@ -2025,7 +2025,6 @@ UTME<-function(
                    open = "w")
   nk = 0
   #-----------------------------------------------------------------------------
-
   # Algorithm
   #-----------------------------------------------------------------------------
   time<-proc.time()[3]
@@ -2054,7 +2053,7 @@ UTME<-function(
     Syr = sum(yStar-r)
     post_r = 0
     post_r2 = 0
-    rv = rep(0,n) - log(r)
+    rv = rep(0,n)
   }
   if(response_type == "Poisson"){
     r = (yStar+1) * 10^(rcontrol)
@@ -2535,9 +2534,8 @@ UTME<-function(
     }
 	  
     if(response_type == "NB"){
-	  # Version anterior
+	  # Version funcional para beta0* = beta0 - log(r)
 	  psi = exp(rv)
-	  rv = rv + log(r)
 	  L <- sapply(yStar, CRT_function, r = r)
       shape <- a0 + sum(L)
 	  if(FIXED_r){
@@ -2553,7 +2551,7 @@ UTME<-function(
 		h <- rgamma(1,shape = a0 + b0,rate = g0 + r)  
 	  }
 
-	  # Version actualizada al 18 de diciembre del 2026
+	  # Version para beta0, no beta0* (En prueba)
 	  # psi = exp(rv)
 	  # rv = rv + log(r)
 	  # L <- sapply(yStar, CRT_function, r = r)
@@ -2583,7 +2581,6 @@ UTME<-function(
 	  y_r = yStar+r
       yr = (yStar - r) / 2
       Syr = sum(yStar-r)
-	  rv = rv - log(r)
     }
 	  
     if(response_type%in%c("Poisson","PLN")){
