@@ -2566,7 +2566,7 @@ UTME<-function(
 		  r_new <- rgamma(1, shape = shape, rate = rate)
 	      d = log(r_new/r)
 		  if (log(runif(1)) < dnorm(beta0 + d, 0, sqrt(priorvarbeta0), log = TRUE) - dnorm(beta0, 0, sqrt(priorvarbeta0), log = TRUE)) { 
-			  r = r_new; beta0 <- beta0 + d; rv <- rv + d
+			  r = r_new; beta0 <- beta0 + d
 		  } 
 	  }
 	  else{
