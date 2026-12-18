@@ -2534,54 +2534,127 @@ UTME<-function(
       }
     }
 	  
-    if(response_type == "NB"){
-	  # Version anterior
-	  # rv = rv + log(r)
-	  # L <- sapply(yStar, CRT_function, r = r)
-      # shape <- a0 + sum(L)
-	  # if(FIXED_r){
-		# rate <- c0 + sum(log1p(y_tr/r))  
-	  # }
-	  # else{
-		# rate <- h + sum(log1p(y_tr/r))  
-	  # }
-	  # r <- rgamma(1, shape = shape, rate = rate)
-	  # if(!FIXED_r){
-		# h <- rgamma(1,shape = a0 + b0,rate = g0 + r)  
-	  # }
+    
+if(response_type == "NB"){
 
-	  # Version actualizada al 17 de diciembre del 2026
-	  psi = exp(rv)
-	  rv = rv + log(r)
-	  L <- sapply(yStar, CRT_function, r = r)
-      shape <- a0 + sum(L)
-	  if(FIXED_r){
-		rate <- c0 + sum(log1p(psi)) 
-	  }
-	  else{
-		rate <- h + sum(log1p(psi)) 
-	  }
+  # rv = eta - log(r)
 
-	  if(intercept[[1]]){	
-		  r_new <- rgamma(1, shape = shape, rate = rate)
-	      d = log(r_new/r)
-		  if (log(runif(1)) < dnorm(beta0 + d, 0, sqrt(priorvarbeta0), log = TRUE) - dnorm(beta0, 0, sqrt(priorvarbeta0), log = TRUE)) { 
-			  r = r_new; beta0 <- beta0 + d
-		  } 
-	  }
-	  else{
-		  r <- rgamma(1, shape = shape, rate = rate)
-	  }
+  if(intercept[[1]]){
 
-	  if(!FIXED_r){
-		h <- rgamma(1,shape = a0 + b0,rate = g0 + r)  
-	  }
+    #--------------------------------------------------
+    # Case 1: Independent intercept
+    # CRT + Gamma proposal + Metropolis-Hastings
+    #--------------------------------------------------
 
-	  y_r = yStar+r
-      yr = (yStar - r) / 2
-      Syr = sum(yStar-r)
-	  rv = rv - log(r)
+    # Sample CRT latent variables
+    L <- sapply(yStar, CRT_function, r = r)
+
+    shape <- a0 + sum(L)
+
+    # Stable computation of log(1 + exp(rv))
+    log1pexp <- pmax(rv, 0) +
+                log1p(exp(-abs(rv)))
+
+    if(FIXED_r){
+      rate <- c0 + sum(log1pexp)
     }
+    else{
+      rate <- h + sum(log1pexp)
+    }
+
+    # Gamma proposal
+    r_new <- rgamma(1, shape = shape, rate = rate)
+
+    d <- log(r_new/r)
+
+    # Metropolis-Hastings correction for the intercept prior
+    log_alpha <- dnorm(beta0 + d,
+                       mean = 0,
+                       sd = sqrt(priorvarbeta0),
+                       log = TRUE) -
+                 dnorm(beta0,
+                       mean = 0,
+                       sd = sqrt(priorvarbeta0),
+                       log = TRUE)
+
+    if(log(runif(1)) < min(0, log_alpha)){
+
+      r <- r_new
+      beta0 <- beta0 + d
+
+      # rv remains unchanged
+      # eta and log(r) increase by the same amount
+
+    }
+
+  }
+  else{
+
+    #--------------------------------------------------
+    # Case 2: No independent intercept
+    # MH using the marginal Negative Binomial likelihood
+    #--------------------------------------------------
+
+    # Keep the current linear predictor fixed
+    eta <- rv + log(r)
+
+    rate_prior <- if(FIXED_r) c0 else h
+
+    # Log-posterior density on the log(r) scale
+    logpost_logr <- function(logr){
+
+      rr <- exp(logr)
+
+      dgamma(rr,
+             shape = a0,
+             rate = rate_prior,
+             log = TRUE) +
+        sum(dnbinom(yStar,
+                    size = rr,
+                    mu = exp(eta),
+                    log = TRUE)) +
+        logr
+    }
+
+    # Random-walk Metropolis-Hastings proposal
+    log_r_old <- log(r)
+
+    log_r_new <- rnorm(1,
+                       mean = log_r_old,
+                       sd = 0.15)
+
+    log_alpha <- logpost_logr(log_r_new) -
+                 logpost_logr(log_r_old)
+
+    if(log(runif(1)) < min(0, log_alpha)){
+      r <- exp(log_r_new)
+    }
+
+    # Recover rv using the updated r
+    # eta remains unchanged
+    rv <- eta - log(r)
+
+  }
+
+  #--------------------------------------------------
+  # Update the hierarchical prior parameter
+  #--------------------------------------------------
+
+  if(!FIXED_r){
+    h <- rgamma(1,
+                shape = a0 + b0,
+                rate = g0 + r)
+  }
+
+  #--------------------------------------------------
+  # Update Negative Binomial quantities
+  #--------------------------------------------------
+
+  y_r <- yStar + r
+  yr <- (yStar - r)/2
+  Syr <- sum(yStar - r)
+
+}
 	  
     if(response_type%in%c("Poisson","PLN")){
       rv = rv + log(r)
