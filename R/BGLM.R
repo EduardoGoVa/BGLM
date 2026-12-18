@@ -2534,7 +2534,65 @@ UTME<-function(
       }
     }
 	  
-    # Predictions,residual variances and missing values
+    if(response_type == "NB"){
+	  # Version anterior
+	  # rv = rv + log(r)
+	  # L <- sapply(yStar, CRT_function, r = r)
+      # shape <- a0 + sum(L)
+	  # if(FIXED_r){
+		# rate <- c0 + sum(log1p(y_tr/r))  
+	  # }
+	  # else{
+		# rate <- h + sum(log1p(y_tr/r))  
+	  # }
+	  # r <- rgamma(1, shape = shape, rate = rate)
+	  # if(!FIXED_r){
+		# h <- rgamma(1,shape = a0 + b0,rate = g0 + r)  
+	  # }
+
+	  # Version actualizada al 17 de diciembre del 2026
+	  psi = exp(rv)
+	  rv = rv + log(r)
+	  L <- sapply(yStar, CRT_function, r = r)
+      shape <- a0 + sum(L)
+	  if(FIXED_r){
+		rate <- c0 + sum(log1p(psi)) 
+	  }
+	  else{
+		rate <- h + sum(log1p(psi)) 
+	  }
+
+	  if(intercept[[1]]){	
+		  r_new <- rgamma(1, shape = shape, rate = rate)
+	      d = log(r_new/r)
+		  if (log(runif(1)) < dnorm(beta0 + d, 0, sqrt(priorvarbeta0), log = TRUE) - dnorm(beta0, 0, sqrt(priorvarbeta0), log = TRUE)) { 
+			  r = r_new; beta0 <- beta0 + d; rv <- rv + d
+		  } 
+	  }
+	  else{
+		  r <- rgamma(1, shape = shape, rate = rate)
+	  }
+
+	  if(!FIXED_r){
+		h <- rgamma(1,shape = a0 + b0,rate = g0 + r)  
+	  }
+
+	  y_r = yStar+r
+      yr = (yStar - r) / 2
+      Syr = sum(yStar-r)
+	  rv = rv - log(r)
+    }
+	  
+    if(response_type%in%c("Poisson","PLN")){
+      rv = rv + log(r)
+      r = (exp(rv)+1) * 10^(rcontrol)
+      y_r = yStar+r
+      yr = (yStar - r) / 2
+      Syr = sum(yStar-r)
+      rv = rv - log(r)
+    }
+
+	# Predictions,residual variances and missing values
     if(response_type == "DLN"){
       SAE = priorS + sum(rv^2) + deltaSS
       VAE = priorv + n + deltadf
@@ -2566,8 +2624,8 @@ UTME<-function(
         write(r,ncolumns = nNa,file = f_r,append = TRUE)
       }
     }
-	  
-    if(response_type == "Poisson"){
+
+	if(response_type == "Poisson"){
       rvPois = rv + log(r)
       y_tr = exp(rvPois)
       if(nNa>0){
@@ -2618,64 +2676,6 @@ UTME<-function(
 
     # loglik
     loglik<-fllp_fun()
-	  
-    if(response_type == "NB"){
-	  # Version anterior
-	  # rv = rv + log(r)
-      # shape <- a0 + sum(L)
-	  # if(FIXED_r){
-		# rate <- c0 + sum(log1p(y_tr/r))  
-	  # }
-	  # else{
-		# rate <- h + sum(log1p(y_tr/r))  
-	  # }
-	  # r <- rgamma(1, shape = shape, rate = rate)
-	  # L <- sapply(yStar, CRT_function, r = r)
-	  # if(!FIXED_r){
-		# h <- rgamma(1,shape = a0 + b0,rate = g0 + r)  
-	  # }
-
-	  # Version actualizada al 17 de diciembre del 2026
-	  psi = exp(rv)
-	  rv = rv + log(r)
-	  L <- sapply(yStar, CRT_function, r = r)
-      shape <- a0 + sum(L)
-	  if(FIXED_r){
-		rate <- c0 + sum(log1p(psi)) 
-	  }
-	  else{
-		rate <- h + sum(log1p(psi)) 
-	  }
-
-	  if(intercept[[1]]){	
-		  r_new <- rgamma(1, shape = shape, rate = rate)
-	      d = log(r_new/r)
-		  if (log(runif(1)) < dnorm(beta0 + d, 0, sqrt(priorvarbeta0), log = TRUE) - dnorm(beta0, 0, sqrt(priorvarbeta0), log = TRUE)) { 
-			  r = r_new; beta0 <- beta0 + d; rv <- rv + d
-		  } 
-	  }
-	  else{
-		  r <- rgamma(1, shape = shape, rate = rate)
-	  }
-
-	  if(!FIXED_r){
-		h <- rgamma(1,shape = a0 + b0,rate = g0 + r)  
-	  }
-
-	  y_r = yStar+r
-      yr = (yStar - r) / 2
-      Syr = sum(yStar-r)
-	  rv = rv - log(r)
-    }
-	  
-    if(response_type%in%c("Poisson","PLN")){
-      rv = rv + log(r)
-      r = (y_tr+1) * 10^(rcontrol)
-      y_r = yStar+r
-      yr = (yStar - r) / 2
-      Syr = sum(yStar-r)
-      rv = rv - log(r)
-    }
 	  
     if (i > nBurnin)
     {
