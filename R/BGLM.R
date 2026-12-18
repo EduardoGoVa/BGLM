@@ -2638,7 +2638,6 @@ UTME<-function(
 
 	  # Version actualizada al 17 de diciembre del 2026
 	  psi = exp(rv)
-	  rv = rv + log(r)
 	  L <- sapply(yStar, CRT_function, r = r)
       shape <- a0 + sum(L)
 	  if(FIXED_r){
@@ -2656,7 +2655,9 @@ UTME<-function(
 		  } 
 	  }
 	  else{
+		  rv = rv + log(r)
 		  r <- rgamma(1, shape = shape, rate = rate)
+		  rv = rv - log(r)
 	  }
 	  
 	  if(!FIXED_r){
@@ -2666,7 +2667,6 @@ UTME<-function(
 	  y_r = yStar+r
       yr = (yStar - r) / 2
       Syr = sum(yStar-r)
-      rv = rv - log(r)
     }
 	  
     if(response_type%in%c("Poisson","PLN")){
