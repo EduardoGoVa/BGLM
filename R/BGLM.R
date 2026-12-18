@@ -2578,6 +2578,8 @@ UTME<-function(
 		# h <- rgamma(1,shape = a0 + b0,rate = g0 + r)  
 	  # }
 
+	  # rv = rv - log(r)
+
 	  y_r = yStar+r
       yr = (yStar - r) / 2
       Syr = sum(yStar-r)
@@ -3487,7 +3489,7 @@ MTME<-function(
     Syr = colSums(yminusr)
     post_r = rep(0,ntraits)
     post_r2 = rep(0,ntraits)
-	rv = matrix(-log(r), nrow = n, ncol = ntraits, byrow = TRUE)
+	rv = matrix(0, nrow = n, ncol = ntraits, byrow = TRUE)
   }
   if(response_type == "Poisson"){
     r = (yStar+1) * 10^(rcontrol)
@@ -3970,7 +3972,9 @@ MTME<-function(
     }
 
     if(response_type == "NB"){
-      rv = sweep(x=rv,MARGIN=2,STATS=log(r),FUN="+")
+	  for(t in 1:ntraits){
+        L[, t] <- sapply(yStar[, t], CRT_function, r = r[t])
+ 	  }	
 	  shape <- a0 + colSums(L)
 
 	  if(FIXED_r){
@@ -3980,9 +3984,7 @@ MTME<-function(
 	    rate <- h + colSums(log1p(sweep(y_tr, 2, r, "/")))	  
 	  }
 	  r <- rgamma(ntraits, shape = shape, rate = rate)
-	  for(t in 1:ntraits){
-        L[, t] <- sapply(yStar[, t], CRT_function, r = r[t])
- 	  }	
+	  
 	  if(!FIXED_r){
 	    h <- rgamma(ntraits, shape = a0 + b0, rate = g0 + r)
 	  }
@@ -3990,7 +3992,6 @@ MTME<-function(
       yminusr = sweep(x=yStar,MARGIN=2,STATS=r,FUN="-")
       yr = (yminusr) / 2
       Syr = colSums(yminusr)
-      rv = sweep(x=rv,MARGIN=2,STATS=log(r),FUN="-")
     }
 									
     if(response_type%in%c("Poisson","PLN")){
