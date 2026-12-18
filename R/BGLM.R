@@ -2619,9 +2619,8 @@ UTME<-function(
     # loglik
     loglik<-fllp_fun()
 	  
-    if (response_type == "NB") {
-
-    # Version anterior
+    if(response_type == "NB"){
+	  # Version anterior
 	  # rv = rv + log(r)
       # shape <- a0 + sum(L)
 	  # if(FIXED_r){
@@ -2634,88 +2633,40 @@ UTME<-function(
 	  # L <- sapply(yStar, CRT_function, r = r)
 	  # if(!FIXED_r){
 		# h <- rgamma(1,shape = a0 + b0,rate = g0 + r)  
-	# }
-		
-    # Save the current PG linear predictor:
-    # rv = eta - log(r)
-    log_psi <- rv
+	  # }
 
-    # Recover the linear predictor:
-    # eta = rv + log(r)
-    rv <- rv + log(r)
+	  # Version actualizada al 17 de diciembre del 2026
+	  psi = exp(rv)
+	  rv = rv + log(r)
+	  L <- sapply(yStar, CRT_function, r = r)
+      shape <- a0 + sum(L)
+	  if(FIXED_r){
+		rate <- c0 + sum(log1p(psi)) 
+	  }
+	  else{
+		rate <- h + sum(log1p(psi)) 
+	  }
 
-    # Generate CRT latent variables.
-    L <- sapply(yStar, CRT_function, r = r)
+	  if(intercept[[1]]){	
+		  r_new <- rgamma(1, shape = shape, rate = rate)
+	      d = log(r_new/r)
+		  if (log(runif(1)) < dnorm(beta0 + d, 0, sqrt(priorvarbeta0), log = TRUE) - dnorm(beta0, 0, sqrt(priorvarbeta0), log = TRUE)) { 
+			  r = r_new; beta0 <- beta0 + d; rv <- rv + d
+		  } 
+	  }
+	  else{
+		  r <- rgamma(1, shape = shape, rate = rate)
+	  }
 
-    # Gamma proposal parameters.
-    shape <- a0 + sum(L)
+	  if(!FIXED_r){
+		h <- rgamma(1,shape = a0 + b0,rate = g0 + r)  
+	  }
 
-    if (FIXED_r) {
-        rate <- c0 + sum(log1p(exp(log_psi)))
-    } else {
-        rate <- h + sum(log1p(exp(log_psi)))
+	  y_r = yStar+r
+      yr = (yStar - r) / 2
+      Syr = sum(yStar-r)
+	  rv = rv - log(r)
     }
-
-    if (intercept[[1]]) {
-
-        # Case 1: Model with intercept.
-        r_new <- rgamma(1, shape = shape, rate = rate)
-
-        d <- log(r_new / r)
-
-        log_alpha <-
-            dnorm(beta0 + d, 0, sqrt(priorvarbeta0), log = TRUE) -
-            dnorm(beta0, 0, sqrt(priorvarbeta0), log = TRUE)
-
-        if (log(runif(1)) < log_alpha) {
-            r <- r_new
-            beta0 <- beta0 + d
-            rv <- rv + d
-        }
-
-    } else {
-
-        # Case 2: Model without intercept.
-        # A Metropolis-Hastings correction is required.
-
-        eta <- rv
-
-        r_new <- rgamma(1, shape = shape, rate = rate)
-
-        log_target_r <- function(r_value) {
-
-            log_r <- log(r_value)
-            log_denom <- log(exp(eta) + r_value)
-
-            (shape - 1) * log_r -
-                (if (FIXED_r) c0 else h) * r_value +
-                sum(
-                    r_value * (log_r - log_denom) +
-                    yStar * (eta - log_denom)
-                )
-        }
-
-        log_alpha <-
-            log_target_r(r_new) -
-            log_target_r(r) +
-            dgamma(r, shape = shape, rate = rate, log = TRUE) -
-            dgamma(r_new, shape = shape, rate = rate, log = TRUE)
-
-        if (log(runif(1)) < log_alpha) {
-            r <- r_new
-        }
-    }
-
-    if (!FIXED_r) {
-        h <- rgamma(1, shape = a0 + b0, rate = g0 + r)
-    }
-
-    y_r <- yStar + r
-    yr <- (yStar - r) / 2
-    Syr <- sum(yStar - r)
-
-    rv <- rv - log(r)
-	}
 	  
     if(response_type%in%c("Poisson","PLN")){
       rv = rv + log(r)
