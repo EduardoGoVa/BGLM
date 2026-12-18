@@ -2638,6 +2638,7 @@ UTME<-function(
 
 	  # Version actualizada al 17 de diciembre del 2026
 	  psi = exp(rv)
+	  rv = rv + log(r)
 	  L <- sapply(yStar, CRT_function, r = r)
       shape <- a0 + sum(L)
 	  if(FIXED_r){
@@ -2653,9 +2654,9 @@ UTME<-function(
 		  if (log(runif(1)) < dnorm(beta0 + d, 0, sqrt(priorvarbeta0), log = TRUE) - dnorm(beta0, 0, sqrt(priorvarbeta0), log = TRUE)) { 
 			  r = r_new; beta0 <- beta0 + d; rv <- rv + d
 		  } 
+		  rv = rv - 2*log(r)
 	  }
 	  else{
-		  rv = rv + log(r)
 		  r <- rgamma(1, shape = shape, rate = rate)
 		  rv = rv - log(r)
 	  }
